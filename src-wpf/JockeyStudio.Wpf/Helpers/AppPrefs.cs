@@ -14,6 +14,8 @@ public static class AppPrefs
         public double Zoom { get; set; } = 1.0;
         public bool ListView { get; set; }
         public bool AutoPlayEnabled { get; set; }
+        public double WindowWidth { get; set; } = 1500;
+        public double WindowHeight { get; set; } = 900;
     }
 
     private static readonly string SettingsPath = Path.Combine(
@@ -24,6 +26,8 @@ public static class AppPrefs
     public static double Zoom { get; private set; } = 1.0;
     public static bool ListView { get; private set; }
     public static bool AutoPlayEnabled { get; private set; }
+    public static double WindowWidth { get; private set; } = 1500;
+    public static double WindowHeight { get; private set; } = 900;
 
     static AppPrefs()
     {
@@ -36,6 +40,10 @@ public static class AppPrefs
             if (data.Zoom > 0) Zoom = Math.Clamp(data.Zoom, 0.5, 1.8);
             ListView = data.ListView;
             AutoPlayEnabled = data.AutoPlayEnabled;
+            if (double.IsFinite(data.WindowWidth) && data.WindowWidth >= 960)
+                WindowWidth = data.WindowWidth;
+            if (double.IsFinite(data.WindowHeight) && data.WindowHeight >= 600)
+                WindowHeight = data.WindowHeight;
         }
         catch
         {
@@ -46,26 +54,44 @@ public static class AppPrefs
     public static void SetTheme(ThemeMode mode)
     {
         Theme = mode;
-        Save(new PrefsData { Theme = mode.ToString().ToLowerInvariant(), Zoom = Zoom, ListView = ListView, AutoPlayEnabled = AutoPlayEnabled });
+        Save(CurrentPrefs());
     }
 
     public static void SetZoom(double zoom)
     {
         Zoom = zoom;
-        Save(new PrefsData { Theme = Theme.ToString().ToLowerInvariant(), Zoom = zoom, ListView = ListView, AutoPlayEnabled = AutoPlayEnabled });
+        Save(CurrentPrefs());
     }
 
     public static void SetListView(bool listView)
     {
         ListView = listView;
-        Save(new PrefsData { Theme = Theme.ToString().ToLowerInvariant(), Zoom = Zoom, ListView = listView, AutoPlayEnabled = AutoPlayEnabled });
+        Save(CurrentPrefs());
     }
 
     public static void SetAutoPlayEnabled(bool enabled)
     {
         AutoPlayEnabled = enabled;
-        Save(new PrefsData { Theme = Theme.ToString().ToLowerInvariant(), Zoom = Zoom, ListView = ListView, AutoPlayEnabled = enabled });
+        Save(CurrentPrefs());
     }
+
+    public static void SetWindowSize(double width, double height)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height)) return;
+        WindowWidth = Math.Max(960, width);
+        WindowHeight = Math.Max(600, height);
+        Save(CurrentPrefs());
+    }
+
+    private static PrefsData CurrentPrefs() => new()
+    {
+        Theme = Theme.ToString().ToLowerInvariant(),
+        Zoom = Zoom,
+        ListView = ListView,
+        AutoPlayEnabled = AutoPlayEnabled,
+        WindowWidth = WindowWidth,
+        WindowHeight = WindowHeight,
+    };
 
     private static void Save(PrefsData data)
     {

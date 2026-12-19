@@ -2,6 +2,14 @@
 
 All notable changes to Jockey Studio are documented here. Releases are published to GitHub, and the updater dialog shows each release's notes fetched from GitHub.
 
+## 0.2.8 — 2026-12-20
+
+More precise held seeking and a window size that stays remembered.
+
+- **Smooth seek dragging** — hold and drag the playhead to scrub through a track; it follows the pointer continuously and seeks to the exact release position in both tiled and List View.
+- **Accurate seek targeting** — clicks and drags use the seek track's actual thumb travel, aligning the playhead with the cursor instead of an estimated slider width.
+- **Remembered window size** — the app saves its normal window dimensions and restores them on the next launch, clamped to the available work area.
+
 ## 0.2.7 — 2026-10-26
 
 More reliable timestamp seeking, smoother volume changes, and dropdowns that stay visible.

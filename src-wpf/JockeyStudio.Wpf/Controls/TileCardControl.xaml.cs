@@ -206,7 +206,7 @@ public partial class TileCardControl : UserControl
     private IReadOnlyList<OutputDevice> _devices = Array.Empty<OutputDevice>();
     private string _defaultDeviceLabel = "System Default";
     private bool _updating;
-    private bool _seeking;
+    private Slider? _seekingSlider;
     private bool _isListView;
     private FrameworkElement? _openPopupPanel;
     private FrameworkElement? _popupTarget;
@@ -361,12 +361,14 @@ public partial class TileCardControl : UserControl
             new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonDown), true);
         Seek.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent,
             new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonUp), true);
+        Seek.LostMouseCapture += Seek_LostMouseCapture;
         RowSeek.PreviewMouseMove += Seek_PreviewMouseMove;
         RowSeek.MouseLeave += Seek_MouseLeave;
         RowSeek.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
             new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonDown), true);
         RowSeek.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent,
             new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonUp), true);
+        RowSeek.LostMouseCapture += Seek_LostMouseCapture;
         VolumeSlider.ValueChanged += VolumeSlider_ValueChanged;
         VolumeSlider.PreviewMouseLeftButtonDown += VolumeSlider_PreviewMouseLeftButtonDown;
         VolumeSlider.PreviewMouseWheel += VolumeSlider_PreviewMouseWheel;
@@ -448,7 +450,7 @@ public partial class TileCardControl : UserControl
             Error = _deck.Error ?? "";
             MediaType = _deck.MediaType;
             RowMediaType.Visibility = _deck.HasMedia ? Visibility.Visible : Visibility.Collapsed;
-            if (!_seeking || !_deck.HasMedia) PositionSecs = _deck.PositionSecs;
+            if (_seekingSlider == null || !_deck.HasMedia) PositionSecs = _deck.PositionSecs;
             DurationSecs = _deck.DurationSecs;
             Volume = _deck.Volume;
             EffectiveVolume = _deck.EffectiveVolume;
@@ -819,45 +821,36 @@ public partial class TileCardControl : UserControl
 
     private void Seek_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not Slider slider) return;
-        _seeking = true;
-        if (!IsInsideSliderThumb(slider, e.OriginalSource as DependencyObject))
-        {
-            SeekToPointerPosition(slider, e);
-            e.Handled = true;
-        }
+        if (sender is not Slider slider || !HasMedia) return;
+        if (!Mouse.Capture(slider, CaptureMode.SubTree)) return;
+        _seekingSlider = slider;
+        SeekToPointerPosition(slider, e.GetPosition(slider));
+        e.Handled = true;
     }
 
     private void Seek_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        _seeking = false;
-        if (_deck != null) _deck.Seek(((Slider)sender).Value);
+        if (sender is not Slider slider || !ReferenceEquals(_seekingSlider, slider)) return;
+        SeekToPointerPosition(slider, e.GetPosition(slider));
+        double target = slider.Value;
+        _seekingSlider = null;
+        if (ReferenceEquals(Mouse.Captured, slider)) Mouse.Capture(null);
+        _deck?.Seek(target);
+        e.Handled = true;
     }
 
-    private void SeekToPointerPosition(Slider slider, MouseButtonEventArgs e)
+    private void Seek_LostMouseCapture(object sender, MouseEventArgs e)
     {
-        if (_deck == null || !HasMedia || slider.Template.FindName("PART_Track", slider) is not Track track)
-            return;
-
-        double thumbWidth = Math.Max(track.Thumb?.ActualWidth ?? 0, 14);
-        double travel = track.ActualWidth - thumbWidth;
-        if (travel <= 0) return;
-
-        Point trackOrigin = track.TranslatePoint(new Point(0, 0), slider);
-        double pointerX = e.GetPosition(slider).X - trackOrigin.X;
-        double ratio = Math.Clamp((pointerX - thumbWidth / 2) / travel, 0, 1);
-        double value = slider.Minimum + ratio * (slider.Maximum - slider.Minimum);
-        if (double.IsFinite(value)) slider.Value = value;
+        if (ReferenceEquals(_seekingSlider, sender)) _seekingSlider = null;
     }
 
-    private static bool IsInsideSliderThumb(Slider slider, DependencyObject? source)
+    private static bool SeekToPointerPosition(Slider slider, Point sliderPoint)
     {
-        for (DependencyObject? node = source; node != null && !ReferenceEquals(node, slider);
-             node = VisualTreeHelper.GetParent(node))
-        {
-            if (node is Thumb) return true;
-        }
-        return false;
+        if (slider.Template.FindName("PART_Track", slider) is not Track track) return false;
+        double value = track.ValueFromPoint(slider.TranslatePoint(sliderPoint, track));
+        if (!double.IsFinite(value)) return false;
+        slider.Value = Math.Clamp(value, slider.Minimum, slider.Maximum);
+        return true;
     }
 
     // ---------------- device popup list ----------------
@@ -940,6 +933,11 @@ public partial class TileCardControl : UserControl
     {
         if (!HasMedia) return;
         if (sender is not Slider slider) return;
+        if (ReferenceEquals(_seekingSlider, slider)
+            && e.LeftButton == MouseButtonState.Pressed)
+        {
+            SeekToPointerPosition(slider, e.GetPosition(slider));
+        }
         bool isRowSeek = ReferenceEquals(slider, RowSeek);
         Border tip = isRowSeek ? RowSeekTip : SeekTip;
         TrackedText tipText = isRowSeek ? RowSeekTipText : SeekTipText;
@@ -947,7 +945,13 @@ public partial class TileCardControl : UserControl
         if (w <= 0) return;
         var max = DurationSecs > 0 ? DurationSecs : 1.0;
         double x = e.GetPosition(slider).X;
-        double ratio = Math.Clamp(x / w, 0.0, 1.0);
+        double value = slider.Value;
+        if (slider.Template.FindName("PART_Track", slider) is Track track)
+            value = track.ValueFromPoint(slider.TranslatePoint(e.GetPosition(slider), track));
+        double range = slider.Maximum - slider.Minimum;
+        double ratio = range > 0
+            ? Math.Clamp((value - slider.Minimum) / range, 0.0, 1.0)
+            : 0.0;
         tipText.Text = FormatTime(ratio * max);
         tip.Margin = isRowSeek
             ? new Thickness(Math.Clamp(x - 28, 0, Math.Max(0, w - 56)), -17, 0, 0)

@@ -22,19 +22,30 @@ public static class ChangeLog
     /// "What's new" page. Kept separate from the versioned history because it
     /// describes the in-development behavior of this build, not a shipped
     /// release.</summary>
-    public const string LatestTitle = "Responsive seeking, smoother volume, and adaptive deck controls";
+    public const string LatestTitle = "Precise seek dragging and remembered window size";
 
     /// <summary>Explanation of the current build's headline change (moved here
     /// from the About page).</summary>
     public const string LatestSummary =
-        "Timestamp jumps now flush stale output and reset the resampler, volume changes ramp " +
-        "smoothly with lower latency, and Loop, Volume, and Output Device dropdowns flip above " +
-        "or below their controls to stay visible.";
+        "Hold and drag the playhead to scrub smoothly and accurately to a timestamp. Jockey Studio " +
+        "also remembers the normal window size between launches.";
 
     /// <summary>Versioned history, newest first. Sync source: CHANGELOG.md (the
     /// release notes published to GitHub and shown by the updater dialog).</summary>
     public static IReadOnlyList<ChangeLogEntry> Versions { get; } = new[]
     {
+        new ChangeLogEntry
+        {
+            Version = "0.2.8",
+            Title = "More precise held seeking and a window size that stays remembered",
+            Date = "2026-12-20",
+            Items = new[]
+            {
+                "Smooth seek dragging — hold and drag the playhead to scrub through a track; it follows the pointer continuously and seeks to the exact release position in both tiled and List View.",
+                "Accurate seek targeting — clicks and drags use the seek track's actual thumb travel, aligning the playhead with the cursor instead of an estimated slider width.",
+                "Remembered window size — the app saves its normal window dimensions and restores them on the next launch, clamped to the available work area.",
+            },
+        },
         new ChangeLogEntry
         {
             Version = "0.2.7",

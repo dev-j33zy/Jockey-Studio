@@ -88,10 +88,17 @@ public partial class MainWindow : Window
     {
         Interval = TimeSpan.FromMilliseconds(400),
     };
+    private readonly DispatcherTimer _windowSizeSaveDebounce = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(500),
+    };
 
     public MainWindow()
     {
         InitializeComponent();
+        Rect workArea = SystemParameters.WorkArea;
+        Width = Math.Clamp(AppPrefs.WindowWidth, MinWidth, Math.Max(MinWidth, workArea.Width));
+        Height = Math.Clamp(AppPrefs.WindowHeight, MinHeight, Math.Max(MinHeight, workArea.Height));
         SourceInitialized += MainWindow_SourceInitialized;
 
         // Restore the persisted appearance + zoom (theme is applied by the host
@@ -142,6 +149,11 @@ public partial class MainWindow : Window
             _saveDebounce.Stop();
             PersistState();
         };
+        _windowSizeSaveDebounce.Tick += (_, _) =>
+        {
+            _windowSizeSaveDebounce.Stop();
+            PersistWindowSize();
+        };
 
         _tick.Tick += (_, _) => EngineTick();
         _tick.Start();
@@ -155,7 +167,9 @@ public partial class MainWindow : Window
         {
             _tick.Stop();
             _saveDebounce.Stop();
+            _windowSizeSaveDebounce.Stop();
             PersistState();
+            PersistWindowSize();
             _engine.Dispose();
         };
 
@@ -165,10 +179,24 @@ public partial class MainWindow : Window
         PreviewKeyDown += Window_PreviewKeyDown;
         ScrollHost.ScrollChanged += (_, _) => RefreshOpenTilePopupPositions();
         LocationChanged += (_, _) => RefreshOpenTilePopupPositions();
-        SizeChanged += (_, _) => RefreshOpenTilePopupPositions();
+        SizeChanged += (_, _) =>
+        {
+            RefreshOpenTilePopupPositions();
+            if (WindowState == WindowState.Normal && !_isFullScreen)
+            {
+                _windowSizeSaveDebounce.Stop();
+                _windowSizeSaveDebounce.Start();
+            }
+            else
+                _windowSizeSaveDebounce.Stop();
+        };
         StateChanged += (_, _) =>
         {
-            if (WindowState == WindowState.Minimized) CloseAllTilePopups();
+            if (WindowState == WindowState.Minimized)
+            {
+                CloseAllTilePopups();
+                _windowSizeSaveDebounce.Stop();
+            }
             else RefreshOpenTilePopupPositions();
         };
 
@@ -197,6 +225,12 @@ public partial class MainWindow : Window
     }
 
     private void PersistState() => StatePersistence.Save(_engine.CaptureState());
+
+    private void PersistWindowSize()
+    {
+        if (WindowState == WindowState.Normal && !_isFullScreen)
+            AppPrefs.SetWindowSize(Width, Height);
+    }
 
     private void AddDeck()
     {
