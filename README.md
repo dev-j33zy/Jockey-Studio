@@ -30,11 +30,9 @@ Multi-deck audio mixing workstation for Windows, built with **.NET 8 / WPF** and
 
 ## Installation
 
-Grab `JockeyStudio_<version>_x64-setup.exe` from the [GitHub releases page](https://github.com/dev-j33zy/Jockey-Studio/releases) and run it. The setup installs Jockey Studio to `C:\Program Files\Jockey Studio` for every user on the machine, adds a Start Menu shortcut (and, if you tick the box, a desktop shortcut) and an Add/Remove Programs entry you can uninstall from. It asks for UAC approval, and running it again over an existing install upgrades it in place.
+Grab `JockeyStudio_<version>_x64-setup.exe` from the [GitHub releases page](https://github.com/dev-j33zy/Jockey-Studio/releases) and run it. The setup installs Jockey Studio to `C:\Program Files\Jockey Studio` for every user on the machine, adds a Start Menu shortcut (and, if you tick the box, a desktop shortcut) and an Add/Remove Programs entry you can uninstall from. It asks for UAC approval, and running it again over an existing install upgrades it in place. Releases provide the installer only; portable executables are no longer distributed.
 
 The app itself is a self-contained single-file `.exe` carrying its own .NET 8 runtime, so the installed copy runs on any Windows 10/11 (x64) machine with nothing else to install.
-
-A portable copy still works — grab the `JockeyStudio_<version>_x64.exe` build and run it from anywhere — but **only the installed copy can update itself**, because an in-place update needs write access to its own folder. A portable build still detects new releases; installing from that prompt is how you move to the installed version.
 
 ### Building the installer yourself
 
@@ -52,7 +50,7 @@ The setup lands in `artifacts\`. `installer/jockeystudio.iss` is the single sour
 
 ### Releases (CI)
 
-Every `v*` tag triggers `.github/workflows/build.yml`, which publishes the Windows build on GitHub Actions and attaches `JockeyStudio_<version>_x64-setup.exe` to the matching release with its `CHANGELOG.md` section as the notes. That setup is exactly what the in-app updater downloads — the release and its asset are the app's update feed.
+Every `v*` tag triggers `.github/workflows/build.yml`, which publishes the Windows installer on GitHub Actions and attaches only `JockeyStudio_<version>_x64-setup.exe` to the matching release with its `CHANGELOG.md` section as the notes. That setup is exactly what the in-app updater downloads — the release and its asset are the app's update feed.
 
 ### Upgrading a machine that ran the 0.1.x (Tauri/Rust) builds
 
@@ -70,15 +68,15 @@ In the old app folder — `%LOCALAPPDATA%\Jockey Studio\`, or `%LOCALAPPDATA%\Pr
 
 **Keep** (do not delete):
 
-- `%APPDATA%\com.jockeystudio.app\` — the app's settings/state folder (current bundle identifier), shared by the installed and portable copies.
+- `%APPDATA%\com.jockeystudio.app\` — the app's settings/state folder (current bundle identifier), preserved across installed-app upgrades.
 - `%TEMP%\jockey-studio-update\` — the current updater's staging folder. The Rust builds used the same name, so it can hold leftovers, but the in-app updater stages the setup it is running there too, so clear it between runs at most rather than during one.
 
 ## Auto-update
 
 - Updates are fetched from `https://github.com/dev-j33zy/Jockey-Studio/releases/latest`.
-- Version tags are compared with semver (a leading `v` is stripped). The update package is the release's `-setup.exe` asset — the Inno Setup installer, matched by that suffix so the portable `.exe` on the same release can never be mistaken for it.
+- Version tags are compared with semver (a leading `v` is stripped). The update package is the release's `-setup.exe` asset — the Inno Setup installer.
 - Flow: silent check on launch → bottom-right bubble → updater dialog with the release notes → **Install Now** downloads the installer, hands it to Windows (UAC), the app closes, and the setup upgrades the install in place and relaunches it.
-- The app must be installed, not run as a portable copy: the app is in Program Files, so the update is a reinstall, which needs elevation. A portable build still detects releases, and installing from that prompt is how you move to the installed version.
+- The app is distributed as an installer; installing it in Program Files enables in-place updates, which require elevation.
 - Manual check: **Help → Check for Updates**, or **Help → About → Updates** tab.
 
 ## Development

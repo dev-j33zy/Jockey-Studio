@@ -43,17 +43,13 @@ jobs:
           & $iscc "/DAppVersion=$ver" "/DPublishDir=$((Get-Location).Path)\publish_out" `
                   "/DOutputDir=$((Get-Location).Path)\artifacts" installer/jockeystudio.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with $LASTEXITCODE" }
-          # Portable build alongside the setup, for anyone who prefers not to install.
-          # The 0.2.2+ updater only ever picks the -setup.exe asset; 0.2.0/0.2.1
-          # predate that and may copy either one over themselves.
-          Copy-Item publish_out/JockeyStudio.exe "artifacts/JockeyStudio_${ver}_x64.exe"
           Get-ChildItem artifacts
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: jockey-studio-windows
-          path: artifacts/*.exe
+          path: artifacts/JockeyStudio_*_x64-setup.exe
 
   release:
     name: Publish release
