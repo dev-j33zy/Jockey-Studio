@@ -53,6 +53,17 @@ public sealed class LoopingProvider : IWaveProvider
         get { lock (_gate) return _playsRemaining == int.MaxValue; }
     }
 
+    public (double PositionSecs, double DurationSecs, bool IsFinalPlaythrough) GetFadeOutState()
+    {
+        lock (_gate)
+        {
+            return (
+                _source.CurrentTime.TotalSeconds,
+                _source.TotalTime.TotalSeconds,
+                _playsRemaining == 1 && !_done);
+        }
+    }
+
     private static int PlaysFor(string loopMode) =>
         LoopModes.IsEndless(loopMode)
             ? int.MaxValue

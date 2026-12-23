@@ -6,9 +6,11 @@
   <UserControl.Resources>
     <Style x:Key="AutoPlayToggleButton" TargetType="Button" BasedOn="{StaticResource TbCtlIcon}">
       <Setter Property="ToolTip" Value="Auto-Play Disabled"/>
+      <Setter Property="AutomationProperties.Name" Value="Enable auto-play"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsAutoPlayEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
           <Setter Property="ToolTip" Value="Auto-Play Enabled"/>
+          <Setter Property="AutomationProperties.Name" Value="Disable auto-play"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -39,7 +41,12 @@
       <!-- Actions -->
       <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                   VerticalAlignment="Center">
+        <Button x:Name="ImportMediaButton" Style="{StaticResource TbPrimaryButton}"
+                Content="Import Media" Height="40" Margin="0,0,8,0"
+                AutomationProperties.Name="Import media files"
+                Click="ImportMediaButton_Click"/>
         <Button x:Name="AddDeckButton" Style="{StaticResource TbCtlIcon}" ToolTip="New Deck"
+                AutomationProperties.Name="Add a deck"
                 Click="AddDeckButton_Click">
           <ContentControl Width="22" Height="22" Content=""
                           ContentTemplate="{StaticResource IconPlus}"
@@ -54,7 +61,8 @@
         </Button>
         <Button x:Name="LibraryButton" Style="{StaticResource TbCtlIcon}" Margin="8,0,0,0"
                 helpers:Ctl.IsActive="{Binding IsLibraryOpen, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                ToolTip="Library" Click="LibraryButton_Click">
+                ToolTip="Library" AutomationProperties.Name="Open media library"
+                Click="LibraryButton_Click">
           <ContentControl Width="22" Height="22" Content=""
                           ContentTemplate="{StaticResource IconLibrary}"
                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>

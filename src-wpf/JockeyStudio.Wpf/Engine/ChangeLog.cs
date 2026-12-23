@@ -22,18 +22,32 @@ public static class ChangeLog
     /// "What's new" page. Kept separate from the versioned history because it
     /// describes the in-development behavior of this build, not a shipped
     /// release.</summary>
-    public const string LatestTitle = "Precise seek dragging and remembered window size";
+    public const string LatestTitle = "Consistent tile zoom and adaptive deck actions";
 
     /// <summary>Explanation of the current build's headline change (moved here
     /// from the About page).</summary>
     public const string LatestSummary =
-        "Hold and drag the playhead to scrub smoothly and accurately to a timestamp. Jockey Studio " +
-        "also remembers the normal window size between launches.";
+        "Tile cards now scale evenly, and secondary actions move into a three-dot menu only when " +
+        "they no longer fit. Import, search, fade defaults, accessibility, and error feedback are clearer.";
 
     /// <summary>Versioned history, newest first. Sync source: CHANGELOG.md (the
     /// release notes published to GitHub and shown by the updater dialog).</summary>
     public static IReadOnlyList<ChangeLogEntry> Versions { get; } = new[]
     {
+        new ChangeLogEntry
+        {
+            Version = "0.2.9",
+            Title = "Consistent tile zoom, adaptive deck actions, and a more discoverable, accessible experience",
+            Date = "2026-12-23",
+            Items = new[]
+            {
+                "Uniform tile zoom — tiled decks scale in both width and height; corrected grid spacing keeps card borders and shadows intact, and drag-reorder geometry follows the scaled tiles.",
+                "Adaptive deck actions — when a tile's controls no longer fit, Loop, Auto-Play and Volume stay visible while secondary actions move into a three-dot menu. All actions remain visible when they fit.",
+                "Discoverable import and search — import media from the top bar and empty states; unmatched searches explain the result and offer clear, close and Escape actions.",
+                "Working fade defaults — fade settings apply to existing and newly created decks. Fade-out runs during the final configured seconds of the final finite playthrough; endless loops do not fade automatically.",
+                "Accessibility and operation feedback — improved Light Mode contrast, named deck controls and slider focus indicators, plus visible update/install errors and summaries for partially failed imports.",
+            },
+        },
         new ChangeLogEntry
         {
             Version = "0.2.8",

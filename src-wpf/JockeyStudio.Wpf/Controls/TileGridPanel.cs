@@ -35,7 +35,7 @@ public sealed class TileGridPanel : Panel
         double gap = ItemGap;
         double minW = MinItemWidth;
         int cols = Math.Max(1, (int)Math.Floor((width + gap) / (minW + gap)));
-        double colW = cols > 0 ? width / cols - gap : width;
+        double colW = (width - gap * (cols - 1)) / cols;
         return (cols, Math.Max(colW, 0.0));
     }
 

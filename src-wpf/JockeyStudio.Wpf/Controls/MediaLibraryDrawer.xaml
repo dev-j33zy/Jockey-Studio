@@ -37,7 +37,8 @@
           </Grid.ColumnDefinitions>
           <TextBlock FontSize="15" FontWeight="SemiBold" Text="Media Library" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Style="{StaticResource TbCloseButton}"
-                  ToolTip="Close" Click="CloseButton_Click">
+                  ToolTip="Close media library" AutomationProperties.Name="Close media library"
+                  Click="CloseButton_Click">
             <ContentControl Width="14" Height="14" Content="" ContentTemplate="{StaticResource IconClose}"
                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
           </Button>
@@ -50,10 +51,15 @@
           <StackPanel x:Name="LibraryList"/>
 
           <!-- Empty state -->
-          <StackPanel x:Name="LibraryEmpty" Visibility="Collapsed" Margin="12,24" HorizontalAlignment="Center">
+          <StackPanel x:Name="LibraryEmpty" Visibility="Collapsed" Margin="12,24"
+                      HorizontalAlignment="Center">
             <TextBlock FontSize="12" Foreground="{DynamicResource TextDimBrush}" TextWrapping="Wrap"
                        HorizontalAlignment="Center"
-                       Text="No media yet. Drag music from File Explorer onto any deck to add it."/>
+                       Text="Your library is empty. Browse for audio or drag files from File Explorer onto a deck to import them."/>
+            <Button Style="{StaticResource TbPrimaryButton}" Content="Browse Media"
+                    AutomationProperties.Name="Browse for media files"
+                    HorizontalAlignment="Center" Margin="0,14,0,0"
+                    Click="BrowseMediaButton_Click"/>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>

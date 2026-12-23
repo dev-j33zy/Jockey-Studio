@@ -120,10 +120,12 @@
             <Border Style="{StaticResource SettingBlock}">
               <StackPanel>
                 <Button x:Name="UpdateButton" Style="{StaticResource TbButton}"
+                        AutomationProperties.Name="Check for updates"
                         Content="Check for Updates" HorizontalAlignment="Left"
                         Click="CheckForUpdates_Click"/>
                 <TextBlock x:Name="UpdateStatusText" Style="{StaticResource SettingValueText}"
-                           Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                           Margin="0,8,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>
               </StackPanel>
             </Border>
           </StackPanel>

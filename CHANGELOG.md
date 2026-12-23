@@ -2,6 +2,16 @@
 
 All notable changes to Jockey Studio are documented here. Releases are published to GitHub, and the updater dialog shows each release's notes fetched from GitHub.
 
+## 0.2.9 — 2026-12-23
+
+Consistent tile zoom, adaptive deck actions, and a more discoverable, accessible experience.
+
+- **Uniform tile zoom** — tiled decks scale in both width and height; corrected grid spacing keeps card borders and shadows intact, and drag-reorder geometry follows the scaled tiles.
+- **Adaptive deck actions** — when a tile's controls no longer fit, Loop, Auto-Play and Volume stay visible while secondary actions move into a three-dot menu. All actions remain visible when they fit.
+- **Discoverable import and search** — import media from the top bar and empty states; unmatched searches explain the result and offer clear, close and Escape actions.
+- **Working fade defaults** — fade settings apply to existing and newly created decks. Fade-out runs during the final configured seconds of the final finite playthrough; endless loops do not fade automatically.
+- **Accessibility and operation feedback** — improved Light Mode contrast, named deck controls and slider focus indicators, plus visible update/install errors and summaries for partially failed imports.
+
 ## 0.2.8 — 2026-12-20
 
 More precise held seeking and a window size that stays remembered.

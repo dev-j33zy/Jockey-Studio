@@ -36,7 +36,8 @@ public sealed class DeckPlayer : IDisposable
         double startSecs,
         float volume,
         string loopMode,
-        float fadeInSecs)
+        float fadeInSecs,
+        float fadeOutSecs)
     {
         try
         {
@@ -50,7 +51,7 @@ public sealed class DeckPlayer : IDisposable
 
             _loop = new LoopingProvider(reader, loopMode);
             var sampleSource = _loop.ToSampleProvider();
-            _pipe = new DeckAudioPipe(sampleSource, _loop.ConsumeWrapReset, fadeInSecs);
+            _pipe = new DeckAudioPipe(sampleSource, _loop, fadeInSecs, fadeOutSecs);
             _pipe.SetVolume(volume);
 
             WaveFormat mixFormat = device.AudioClient.MixFormat;
@@ -112,6 +113,8 @@ public sealed class DeckPlayer : IDisposable
     }
 
     public double DurationSecs => _reader?.TotalTime.TotalSeconds ?? 0;
+
+    public void SetFadeOutDuration(float seconds) => _pipe?.SetFadeOutDuration(seconds);
 
     /// <summary>Flush queued output and reset the resampler after moving the
     /// reader, so no buffered samples from the old position can be rendered.</summary>

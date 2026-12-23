@@ -57,6 +57,7 @@ public sealed class PlayerEngine : IDisposable
     private Deck CreateDeck(string? id = null)
     {
         var deck = new Deck(ResolveDeviceId, PostToUi, ResolveDeviceOnCallerThread, id);
+        deck.SetDefaultFades(_settings.DefaultFadeIn, _settings.DefaultFadeOut);
         deck.StateChanged = _ =>
         {
             if (!_restoring) Changed?.Invoke();
@@ -176,6 +177,8 @@ public sealed class PlayerEngine : IDisposable
         _settings.DefaultFadeIn = s.DefaultFadeIn;
         _settings.DefaultFadeOut = s.DefaultFadeOut;
         _settings.DefaultDeviceId = string.IsNullOrEmpty(s.DefaultDeviceId) ? DEFAULT_DEVICE_ID : s.DefaultDeviceId;
+        foreach (var deck in _decks)
+            deck.SetDefaultFades(_settings.DefaultFadeIn, _settings.DefaultFadeOut);
         if (!_restoring) Changed?.Invoke();
     }
 
@@ -269,6 +272,7 @@ public sealed class PlayerEngine : IDisposable
                 deck.SetLoop(pt.LoopMode);
                 deck.SetAutoPlay(pt.AutoPlay);
                 deck.SetFades(pt.Fades);
+                deck.SetDefaultFades(_settings.DefaultFadeIn, _settings.DefaultFadeOut);
                 byId[pt.Id] = deck;
             }
 

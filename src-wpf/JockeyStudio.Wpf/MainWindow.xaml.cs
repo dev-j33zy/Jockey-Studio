@@ -1,5 +1,10 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -109,11 +114,13 @@ public partial class MainWindow : Window
         SyncThemeItems();
 
         TopBar.AddDeckClicked += (_, _) => AddDeck();
+        TopBar.ImportMediaClicked += (_, _) => OpenMediaFiles();
         TopBar.LibraryToggled += (_, _) => ToggleLibrary();
         TopBar.IsAutoPlayEnabled = AppPrefs.AutoPlayEnabled;
         TopBar.AutoPlayToggled += (_, _) => AppPrefs.SetAutoPlayEnabled(TopBar.IsAutoPlayEnabled);
 
         LibraryDrawer.CloseClicked += (_, _) => CloseLibrary();
+        LibraryDrawer.BrowseMediaRequested += (_, _) => OpenMediaFiles();
         LibraryDrawer.LoadRequested += OnLibraryLoad;
 
         UpdateBubble.Clicked += (_, _) => OpenUpdateDialog();
@@ -261,6 +268,7 @@ public partial class MainWindow : Window
     {
         var card = new TileCardControl();
         card.IsListView = _isListView;
+        card.LayoutTransform = _isListView ? Transform.Identity : new ScaleTransform(_zoom, _zoom);
         card.Bind(deck);
         card.IsSelected = ReferenceEquals(deck, _selectedDeck);
         card.SetDeviceList(_engine.ListDevices(), _engine.DefaultDeviceDisplayName());
@@ -393,6 +401,11 @@ public partial class MainWindow : Window
             EndDeckReorder(false);
             e.Handled = true;
         }
+        if (!e.Handled && e.Key == Key.Escape && SearchBox.IsKeyboardFocusWithin)
+        {
+            CloseFindBar();
+            e.Handled = true;
+        }
     }
 
     /// <summary>Finish the drag. If <paramref name="commit"/> and the slot moved
@@ -436,9 +449,17 @@ public partial class MainWindow : Window
         if (_dragCard == null) return Rect.Empty;
         Point origin = DeckPanel.TranslatePoint(new Point(0, 0), this);
         Point client = Mouse.GetPosition(this);
-        double w = _dragCard.Width;
-        double h = _dragCard.Height;
+        Size ghostSize = GetGhostVisualSize();
+        double w = ghostSize.Width;
+        double h = ghostSize.Height;
         return new Rect(client.X - origin.X - w / 2.0, client.Y - origin.Y - DragGhostOffsetY, w, h);
+    }
+
+    private Size GetGhostVisualSize()
+    {
+        if (_dragCard == null) return Size.Empty;
+        return _dragCard.TransformToAncestor(DragLayer)
+            .TransformBounds(new Rect(_dragCard.RenderSize)).Size;
     }
 
     /// <summary>Drop slot index (0..count) in the deck-grid arrangement: delegate of
@@ -459,8 +480,7 @@ public partial class MainWindow : Window
         foreach (var child in DeckPanel.Children)
         {
             if (child is not FrameworkElement el || el.RenderSize.Width <= 0) continue;
-            var topLeft = el.TranslatePoint(new Point(0, 0), DeckPanel);
-            rects.Add(new Rect(topLeft, el.RenderSize));
+            rects.Add(el.TransformToAncestor(DeckPanel).TransformBounds(new Rect(el.RenderSize)));
         }
         return rects;
     }
@@ -481,6 +501,7 @@ public partial class MainWindow : Window
         {
             CornerRadius = new CornerRadius(_isListView ? 10 : 12),
             MinHeight = _isListView ? 78 : 320,
+            LayoutTransform = _isListView ? Transform.Identity : new ScaleTransform(_zoom, _zoom),
             IsHitTestVisible = false,
         };
         tile.Child = new Rectangle
@@ -498,7 +519,8 @@ public partial class MainWindow : Window
     private void PositionGhost(double clientX, double clientY)
     {
         if (_dragCard == null) return;
-        Canvas.SetLeft(_dragCard, clientX - _dragCard.Width / 2.0);
+        Size ghostSize = GetGhostVisualSize();
+        Canvas.SetLeft(_dragCard, clientX - ghostSize.Width / 2.0);
         Canvas.SetTop(_dragCard, clientY - DragGhostOffsetY);
     }
 
@@ -576,23 +598,63 @@ public partial class MainWindow : Window
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
 
         var target = FindDeckAt(e.GetPosition(DeckPanel));
+        ImportMediaFiles(paths, target);
+    }
+
+    private void ImportMediaFiles(IReadOnlyList<string> paths, Deck? target)
+    {
+        int imported = 0;
+        var failures = new List<string>();
         bool changed = RunUndoable(() =>
         {
             bool first = true;
-            foreach (var path in paths)
+            foreach (string path in paths)
             {
                 MediaItem item;
-                try { item = _engine.ImportMedia(path); }
-                catch (InvalidOperationException) { continue; }
+                try
+                {
+                    item = _engine.ImportMedia(path);
+                }
+                catch (InvalidOperationException)
+                {
+                    failures.Add(System.IO.Path.GetFileName(path));
+                    continue;
+                }
 
                 if (first && target != null) _engine.LoadMediaIntoTile(target.Id, item.Id);
                 else _engine.LoadIntoNextEmpty(item.Id);
                 first = false;
+                imported++;
             }
         });
-        if (!changed) return;
-        RebuildDecks();
-        RefreshLibrary();
+
+        if (changed)
+        {
+            RebuildDecks();
+            RefreshLibrary();
+        }
+
+        if (failures.Count > 0) ShowImportFailures(imported, failures);
+    }
+
+    private void ShowImportFailures(int imported, IReadOnlyList<string> failures)
+    {
+        string prefix = imported switch
+        {
+            0 => "No files were imported.",
+            1 => "Imported 1 file.",
+            _ => $"Imported {imported} files.",
+        };
+        string skipped = failures.Count == 1
+            ? "1 file was unsupported or could not be read:"
+            : $"{failures.Count} files were unsupported or could not be read:";
+        const int maxDetails = 5;
+        string details = string.Join(Environment.NewLine, failures.Take(maxDetails));
+        if (failures.Count > maxDetails)
+            details += $"{Environment.NewLine}…and {failures.Count - maxDetails} more.";
+
+        MessageBox.Show(this, $"{prefix} {skipped}{Environment.NewLine}{details}",
+            "Media Import", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private Deck? FindDeckAt(Point point)
@@ -707,10 +769,12 @@ public partial class MainWindow : Window
         {
             info = await Updater.CheckForUpdatesAsync(AppInfo.Version);
         }
-        catch
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException
+                                   or IOException or OperationCanceledException)
         {
             _updateStatus = "idle";
-            SetUpdatesStatus(null);
+            SetUpdatesStatus(manual ? "Update check failed. Check your connection and retry." : null,
+                isError: manual, details: ex.Message);
             return;
         }
 
@@ -749,9 +813,9 @@ public partial class MainWindow : Window
 
     /// <summary>Relay an update-check status into the About window's Updates tab
     /// (no-op while the window isn't open, e.g. a silent boot check).</summary>
-    private void SetUpdatesStatus(string? text)
+    private void SetUpdatesStatus(string? text, bool isError = false, string? details = null)
     {
-        if (_aboutWindow != null) _aboutWindow.SetUpdateStatus(text);
+        if (_aboutWindow != null) _aboutWindow.SetUpdateStatus(text, isError, details);
     }
 
     /// <summary>Download the release's installer, let it upgrade the install in
@@ -767,9 +831,13 @@ public partial class MainWindow : Window
             await Updater.InstallUpdateAsync(info);
             Application.Current.Shutdown();
         }
-        catch
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException
+                                   or SecurityException or Win32Exception or InvalidOperationException
+                                   or OperationCanceledException)
         {
-            UpdateDialog.SetInstalling(false);
+            UpdateDialog.SetInstallError(
+                "The update could not be installed. Check the error details, then retry.",
+                ex.Message);
         }
     }
 
@@ -794,7 +862,11 @@ public partial class MainWindow : Window
         ListViewItem.IsChecked = listView;
         DeckPanel.SingleColumn = listView;
         DeckPanel.ItemGap = (listView ? BaseListGap : BaseCardGap) * _zoom;
-        foreach (var card in _cards) card.IsListView = listView;
+        foreach (var card in _cards)
+        {
+            card.IsListView = listView;
+            card.LayoutTransform = listView ? Transform.Identity : new ScaleTransform(_zoom, _zoom);
+        }
         if (persist) AppPrefs.SetListView(listView);
     }
 
@@ -853,14 +925,18 @@ public partial class MainWindow : Window
     private void WindowZoomOut_CanExecute(object sender, CanExecuteRoutedEventArgs e)
         => e.CanExecute = _zoom > ZoomMin;
 
-    /// <summary>Rescales the deck grid by scaling the auto-fill minimum card
-    /// width (and the gap) that TileGridPanel measures from, then persists the
-    /// zoom level for the next launch.</summary>
+    /// <summary>Scales both dimensions of grid cards and their auto-fill minimum
+    /// width/gap, then persists the zoom level for the next launch.</summary>
     private void SetZoom(double zoom)
     {
         _zoom = Math.Clamp(zoom, ZoomMin, ZoomMax);
         DeckPanel.MinItemWidth = BaseCardWidth * _zoom;
         DeckPanel.ItemGap = (_isListView ? BaseListGap : BaseCardGap) * _zoom;
+        if (!_isListView)
+        {
+            foreach (var card in _cards)
+                card.LayoutTransform = new ScaleTransform(_zoom, _zoom);
+        }
         AppPrefs.SetZoom(_zoom);
     }
 
@@ -898,6 +974,9 @@ public partial class MainWindow : Window
     /// supported media file into the next empty deck (auto-adding decks when
     /// none are free), mirroring drag & drop import.</summary>
     private void MenuOpenFile_Executed(object sender, ExecutedRoutedEventArgs e)
+        => OpenMediaFiles();
+
+    private void OpenMediaFiles()
     {
         var dlg = new OpenFileDialog
         {
@@ -907,25 +986,11 @@ public partial class MainWindow : Window
         };
         if (dlg.ShowDialog(this) != true) return;
 
-        bool changed = RunUndoable(() =>
-        {
-            foreach (var path in dlg.FileNames)
-            {
-                try
-                {
-                    var item = _engine.ImportMedia(path);
-                    _engine.LoadIntoNextEmpty(item.Id);
-                }
-                catch (InvalidOperationException)
-                {
-                    // unsupported file — skip it, keep loading the rest
-                }
-            }
-        });
-        if (!changed) return;
-        RebuildDecks();
-        RefreshLibrary();
+        ImportMediaFiles(dlg.FileNames, target: null);
     }
+
+    private void ImportMediaButton_Click(object sender, RoutedEventArgs e)
+        => OpenMediaFiles();
 
     /// <summary>File → Open Playlist: pick a saved .jcky playlist in the file
     /// explorer and restore it as the current session (decks, media, settings).</summary>
@@ -1125,16 +1190,38 @@ public partial class MainWindow : Window
         ApplyDeckFilter();
     }
 
+    private void ClearSearchButton_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Clear();
+        SearchBox.Focus();
+    }
+
+    private void CloseFindButton_Click(object sender, RoutedEventArgs e) => CloseFindBar();
+
+    private void CloseFindBar()
+    {
+        SearchBox.Clear();
+        _searchQuery = "";
+        FindBar.Visibility = Visibility.Collapsed;
+        ApplyDeckFilter();
+        Focus();
+    }
+
     /// <summary>Show only decks whose loaded media title contains the query
     /// (case-insensitive); an empty query shows every deck.</summary>
     private void ApplyDeckFilter()
     {
+        int matches = 0;
         foreach (var card in _cards)
         {
-            card.Visibility = DeckMatchesQuery(card.DeckValue)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            bool matchesQuery = DeckMatchesQuery(card.DeckValue);
+            card.Visibility = matchesQuery ? Visibility.Visible : Visibility.Collapsed;
+            if (matchesQuery) matches++;
         }
+
+        bool noResults = _searchQuery.Length > 0 && _cards.Count > 0 && matches == 0;
+        SearchEmptyText.Text = $"No decks match \"{_searchQuery}\".";
+        SearchEmptyState.Visibility = noResults ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool DeckMatchesQuery(Deck? deck)

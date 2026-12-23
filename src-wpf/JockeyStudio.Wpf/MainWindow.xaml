@@ -121,7 +121,16 @@
                    VerticalAlignment="Center" Margin="0,0,8,0"/>
         <TextBox x:Name="SearchBox" Style="{StaticResource TbTextBox}" Width="180"
                  Height="26" Margin="0,3,0,3" Padding="8,2"
+                 ToolTip="Filter decks by media title"
+                 AutomationProperties.Name="Filter decks by media title"
                  TextChanged="SearchBox_TextChanged"/>
+        <Button Style="{StaticResource TbToolButton}" Margin="6,0,0,0"
+                ToolTip="Close search" AutomationProperties.Name="Close search"
+                Click="CloseFindButton_Click">
+          <ContentControl Width="14" Height="14" Content=""
+                          ContentTemplate="{StaticResource IconClose}"
+                          Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Button>
       </StackPanel>
     </Grid>
 
@@ -140,9 +149,23 @@
         <TextBlock FontSize="22" FontWeight="SemiBold" Text="No decks yet" HorizontalAlignment="Center"/>
         <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource TextDimBrush}" TextWrapping="Wrap"
                    HorizontalAlignment="Center"
-                   Text="Add a deck, then import audio from your library to start mixing."/>
+                   Text="Import audio to create a deck automatically, or add decks and drop files onto them."/>
+        <Button Style="{StaticResource TbPrimaryButton}" Content="Import Media"
+                AutomationProperties.Name="Import media files"
+                HorizontalAlignment="Center" Margin="0,16,0,0" Click="ImportMediaButton_Click"/>
         <Button Style="{StaticResource TbPrimaryButton}" Content="Add 4 Decks"
-                HorizontalAlignment="Center" Margin="0,16,0,0" Click="AddFour_Click"/>
+                HorizontalAlignment="Center" Margin="0,8,0,0" Click="AddFour_Click"/>
+      </StackPanel>
+
+      <!-- Search result state -->
+      <StackPanel x:Name="SearchEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Visibility="Collapsed">
+        <TextBlock x:Name="SearchEmptyText" FontSize="18" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="600"
+                   Text="No decks match this search"/>
+        <Button Style="{StaticResource TbButton}" Content="Clear Search"
+                AutomationProperties.Name="Clear deck search"
+                HorizontalAlignment="Center" Margin="0,14,0,0" Click="ClearSearchButton_Click"/>
       </StackPanel>
 
       <!-- Clear all decks (bottom-right overlay) -->

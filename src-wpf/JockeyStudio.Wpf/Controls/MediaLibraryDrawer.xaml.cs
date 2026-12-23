@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using System.Windows.Media;
 using JockeyStudio.Wpf.Engine;
 
@@ -11,6 +12,7 @@ namespace JockeyStudio.Wpf.Controls;
 public partial class MediaLibraryDrawer : UserControl
 {
     public event RoutedEventHandler? CloseClicked;
+    public event RoutedEventHandler? BrowseMediaRequested;
 
     public event Action<string>? LoadRequested;
 
@@ -21,6 +23,9 @@ public partial class MediaLibraryDrawer : UserControl
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
         => CloseClicked?.Invoke(this, e);
+
+    private void BrowseMediaButton_Click(object sender, RoutedEventArgs e)
+        => BrowseMediaRequested?.Invoke(this, e);
 
     public void SetMedia(IReadOnlyList<MediaItem> media)
     {
@@ -66,6 +71,7 @@ public partial class MediaLibraryDrawer : UserControl
             Margin = new Thickness(10, 0, 0, 0),
             Tag = item.Id,
         };
+        AutomationProperties.SetName(load, $"Load {item.Title} into a deck");
         load.Click += Load_Click;
         Grid.SetColumn(load, 1);
         grid.Children.Add(load);

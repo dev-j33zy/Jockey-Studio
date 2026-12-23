@@ -37,6 +37,15 @@ public partial class UpdateDialogControl : UserControl
         InstallButton.IsEnabled = !installing;
         LaterButton.IsEnabled = !installing;
         UpdateProgressNote.Visibility = installing ? Visibility.Visible : Visibility.Collapsed;
+        UpdateInstallErrorText.Visibility = Visibility.Collapsed;
+    }
+
+    public void SetInstallError(string message, string? details = null)
+    {
+        SetInstalling(false);
+        UpdateInstallErrorText.Text = message;
+        UpdateInstallErrorText.ToolTip = details;
+        UpdateInstallErrorText.Visibility = Visibility.Visible;
     }
 
     private void Veil_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

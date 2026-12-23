@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Automation;
 using System.Windows.Threading;
 using JockeyStudio.Wpf;
 using JockeyStudio.Wpf.Engine;
@@ -206,6 +207,8 @@ public partial class TileCardControl : UserControl
     private IReadOnlyList<OutputDevice> _devices = Array.Empty<OutputDevice>();
     private string _defaultDeviceLabel = "System Default";
     private bool _updating;
+    private bool _actionOverflow;
+    private bool _updatingActionOverflow;
     private Slider? _seekingSlider;
     private bool _isListView;
     private FrameworkElement? _openPopupPanel;
@@ -225,6 +228,7 @@ public partial class TileCardControl : UserControl
             RowBorder.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
             MinWidth = value ? 0 : 320;
             MinHeight = value ? 78 : 320;
+            UpdateActionOverflow();
         }
     }
 
@@ -354,6 +358,7 @@ public partial class TileCardControl : UserControl
         UpdateStatusUi();
         UpdateMuteUi();
         ApplyLoopMode();
+        UpdateAutomationNames();
         UpdateVolumeTooltip();
         Seek.PreviewMouseMove += Seek_PreviewMouseMove;
         Seek.MouseLeave += Seek_MouseLeave;
@@ -374,6 +379,51 @@ public partial class TileCardControl : UserControl
         VolumeSlider.PreviewMouseWheel += VolumeSlider_PreviewMouseWheel;
         PopupVeil.MouseDown += PopupVeil_MouseDown;
     }
+
+    private void ActionLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+        => UpdateActionOverflow();
+
+    private void TileCardControl_Loaded(object sender, RoutedEventArgs e)
+        => UpdateActionOverflow();
+
+    private void UpdateActionOverflow()
+    {
+        if (!IsLoaded || _updatingActionOverflow) return;
+
+        double requiredWidth = IsListView
+            ? RequiredButtonWidth(RowLoopBtn, RowAutoPlayBtn, RowVolBtn, RowAutoMixBtn, RowDevBtn, RowRemoveBtn)
+            : RequiredButtonWidth(LoopBtn, AutoPlayBtn, VolBtn, AutoMixBtn, DevBtn);
+        double availableWidth = IsListView
+            ? RowBorder.ActualWidth - RowBorder.Padding.Left - RowBorder.Padding.Right
+                - RowBorder.BorderThickness.Left - RowBorder.BorderThickness.Right - 52
+            : CardFooter.ActualWidth - CardFooter.Padding.Left - CardFooter.Padding.Right
+                - CardFooter.BorderThickness.Left - CardFooter.BorderThickness.Right;
+        bool overflow = availableWidth + 0.1 < requiredWidth;
+
+        _updatingActionOverflow = true;
+        try
+        {
+            if (overflow != _actionOverflow && (_openPopup is "more" or "dev"))
+                ClosePopups();
+            _actionOverflow = overflow;
+
+            AutoMixBtn.Visibility = !IsListView && !overflow ? Visibility.Visible : Visibility.Collapsed;
+            DevBtn.Visibility = !IsListView && !overflow ? Visibility.Visible : Visibility.Collapsed;
+            MoreBtn.Visibility = !IsListView && overflow ? Visibility.Visible : Visibility.Collapsed;
+            RowAutoMixBtn.Visibility = IsListView && !overflow ? Visibility.Visible : Visibility.Collapsed;
+            RowDevBtn.Visibility = IsListView && !overflow ? Visibility.Visible : Visibility.Collapsed;
+            RowRemoveBtn.Visibility = IsListView && !overflow ? Visibility.Visible : Visibility.Collapsed;
+            RowMoreBtn.Visibility = IsListView && overflow ? Visibility.Visible : Visibility.Collapsed;
+            MoreRemoveBtn.Visibility = IsListView && overflow ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally
+        {
+            _updatingActionOverflow = false;
+        }
+    }
+
+    private static double RequiredButtonWidth(params Button[] buttons)
+        => buttons.Sum(button => button.Width + button.Margin.Left + button.Margin.Right);
 
     // ---------------- tile reorder drag ----------------
 
@@ -461,10 +511,10 @@ public partial class TileCardControl : UserControl
             AutoMix = _deck.Fades.AutoMix;
             AutoPlay = _deck.AutoPlay;
             DeviceLabel = DefaultDeviceName();
-            DevBtn.ToolTip = _deck.DeviceId == EngineConst.DEFAULT_DEVICE_ID
+            string deviceToolTip = _deck.DeviceId == EngineConst.DEFAULT_DEVICE_ID
                 ? $"Output: Default ({_defaultDeviceLabel})"
                 : $"Output: {_deck.DeviceId}";
-            RowDevBtn.ToolTip = DevBtn.ToolTip;
+            MoreDevBtn.ToolTip = DevBtn.ToolTip = RowDevBtn.ToolTip = deviceToolTip;
             UpdateVolumeTooltip();
 
             UpdateStatusUi();
@@ -539,6 +589,7 @@ public partial class TileCardControl : UserControl
             ? Visibility.Visible : Visibility.Collapsed;
         RowErrorText.Visibility = Status == TileStatus.Error && !string.IsNullOrEmpty(Error)
             ? Visibility.Visible : Visibility.Collapsed;
+        UpdateAutomationNames();
     }
 
     private void UpdateMuteUi()
@@ -548,6 +599,7 @@ public partial class TileCardControl : UserControl
         Ctl.SetIsEngaged(MuteBtn, IsMuted);
         RowVolumeIconShow.Visibility = IsMuted ? Visibility.Collapsed : Visibility.Visible;
         RowVolumeMuteIconShow.Visibility = IsMuted ? Visibility.Visible : Visibility.Collapsed;
+        UpdateAutomationNames();
     }
 
     private void ApplyLoopMode()
@@ -560,6 +612,7 @@ public partial class TileCardControl : UserControl
         Ctl.SetIsActive(Loop3Item, LoopMode == "x3");
         Ctl.SetIsActive(Loop4Item, LoopMode == "x4");
         Ctl.SetIsActive(Loop5Item, LoopMode == "x5");
+        UpdateAutomationNames();
     }
 
     private static void OnLoopModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -587,11 +640,13 @@ public partial class TileCardControl : UserControl
         RowPopupVeil.Visibility = Visibility.Collapsed;
         _openPopup = null;
         Ctl.SetIsPopupOpen(VolBtn, false);
-        Ctl.SetIsPopupOpen(DevBtn, false);
         Ctl.SetIsPopupOpen(LoopBtn, false);
+        Ctl.SetIsPopupOpen(DevBtn, false);
         Ctl.SetIsPopupOpen(RowVolBtn, false);
-        Ctl.SetIsPopupOpen(RowDevBtn, false);
         Ctl.SetIsPopupOpen(RowLoopBtn, false);
+        Ctl.SetIsPopupOpen(RowDevBtn, false);
+        Ctl.SetIsPopupOpen(MoreBtn, false);
+        Ctl.SetIsPopupOpen(RowMoreBtn, false);
         UpdateVolumeTooltip();
     }
 
@@ -619,15 +674,28 @@ public partial class TileCardControl : UserControl
                 DeviceListNeedsRefresh?.Invoke();
                 RebuildDeviceList();
                 _openPopup = kind;
-                ShowPopup(DevicePopup, IsListView ? RowDevBtn : DevBtn, -268);
-                Ctl.SetIsPopupOpen(DevBtn, true);
-                Ctl.SetIsPopupOpen(RowDevBtn, true);
+                bool useOverflowAnchor = _actionOverflow;
+                ShowPopup(DevicePopup,
+                    useOverflowAnchor
+                        ? (IsListView ? RowMoreBtn : MoreBtn)
+                        : (IsListView ? RowDevBtn : DevBtn),
+                    -268);
+                Ctl.SetIsPopupOpen(DevBtn, !IsListView && !useOverflowAnchor);
+                Ctl.SetIsPopupOpen(RowDevBtn, IsListView && !useOverflowAnchor);
+                Ctl.SetIsPopupOpen(MoreBtn, !IsListView && useOverflowAnchor);
+                Ctl.SetIsPopupOpen(RowMoreBtn, IsListView && useOverflowAnchor);
                 break;
             case "loop":
                 _openPopup = kind;
                 ShowPopup(LoopPopup, IsListView ? RowLoopBtn : LoopBtn, 0);
                 Ctl.SetIsPopupOpen(LoopBtn, true);
                 Ctl.SetIsPopupOpen(RowLoopBtn, true);
+                break;
+            case "more":
+                _openPopup = kind;
+                ShowPopup(MorePopup, IsListView ? RowMoreBtn : MoreBtn, -140);
+                Ctl.SetIsPopupOpen(MoreBtn, true);
+                Ctl.SetIsPopupOpen(RowMoreBtn, true);
                 break;
         }
         UpdateVolumeTooltip();
@@ -657,6 +725,75 @@ public partial class TileCardControl : UserControl
         ToolTipService.SetIsEnabled(RowVolBtn, _openPopup != "vol");
         VolBtn.ToolTip = $"Volume: {(int)Math.Round(EffectiveVolume * 100.0)}%";
         RowVolBtn.ToolTip = VolBtn.ToolTip;
+        UpdateAutomationNames();
+    }
+
+    private void UpdateAutomationNames()
+    {
+        string deckName = HasMedia && !string.IsNullOrWhiteSpace(Title) ? Title : "empty deck";
+        string playAction = Status == TileStatus.Playing ? "Pause" : "Play";
+        string status = Status switch
+        {
+            TileStatus.Playing => "Playing",
+            TileStatus.Paused => "Paused",
+            TileStatus.Loading => "Loading",
+            TileStatus.Ended => "Ended",
+            TileStatus.Error => "Error",
+            _ => "Stopped",
+        };
+        string volumeName = $"Volume for {deckName}: {(int)Math.Round(EffectiveVolume * 100.0)} percent";
+        string outputDevice = _deck == null || _deck.DeviceId == EngineConst.DEFAULT_DEVICE_ID
+            ? _defaultDeviceLabel
+            : _devices.FirstOrDefault(device =>
+                string.Equals(device.Id, _deck.DeviceId, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? _deck.DeviceId;
+        string loopMode = LoopMode switch
+        {
+            "endless" => "Endless",
+            "x2" => "2 plays",
+            "x3" => "3 plays",
+            "x4" => "4 plays",
+            "x5" => "5 plays",
+            _ => "Off",
+        };
+
+        SetAutomationName(PlayBtn, $"{playAction} {deckName}");
+        SetAutomationName(RowPlayBtn, $"{playAction} {deckName}");
+        SetAutomationItemStatus(PlayBtn, status);
+        SetAutomationItemStatus(RowPlayBtn, status);
+        SetAutomationName(Seek, $"Seek position for {deckName}");
+        SetAutomationName(RowSeek, $"Seek position for {deckName}");
+        SetAutomationName(LoopBtn, $"Loop repeats: {loopMode} for {deckName}");
+        SetAutomationName(RowLoopBtn, $"Loop repeats: {loopMode} for {deckName}");
+        SetAutomationName(AutoPlayBtn, $"{(AutoPlay ? "Disable" : "Enable")} auto-play for {deckName}");
+        SetAutomationName(RowAutoPlayBtn, $"{(AutoPlay ? "Disable" : "Enable")} auto-play for {deckName}");
+        SetAutomationName(VolBtn, volumeName);
+        SetAutomationName(RowVolBtn, volumeName);
+        SetAutomationName(VolumeSlider, volumeName);
+        SetAutomationName(MuteBtn, $"{(IsMuted ? "Unmute" : "Mute")} {deckName}");
+        SetAutomationName(AutoMixBtn, $"{(AutoMix ? "Disable" : "Enable")} auto-mix for {deckName}");
+        SetAutomationName(RowAutoMixBtn, $"{(AutoMix ? "Disable" : "Enable")} auto-mix for {deckName}");
+        SetAutomationName(DevBtn, $"Output device for {deckName}: {outputDevice}");
+        SetAutomationName(RowDevBtn, $"Output device for {deckName}: {outputDevice}");
+        SetAutomationName(RemoveDeckBtn, $"Remove {deckName}");
+        SetAutomationName(RowRemoveBtn, $"Remove {deckName}");
+        SetAutomationName(MoreBtn, $"More actions for {deckName}");
+        SetAutomationName(RowMoreBtn, $"More actions for {deckName}");
+        SetAutomationName(MoreAutoMixBtn, $"{(AutoMix ? "Disable" : "Enable")} auto-mix for {deckName}");
+        SetAutomationName(MoreDevBtn, $"Output device for {deckName}: {outputDevice}");
+        SetAutomationName(MoreRemoveBtn, $"Remove {deckName}");
+    }
+
+    private static void SetAutomationName(DependencyObject element, string name)
+    {
+        if (!string.Equals(AutomationProperties.GetName(element), name, StringComparison.Ordinal))
+            AutomationProperties.SetName(element, name);
+    }
+
+    private static void SetAutomationItemStatus(DependencyObject element, string status)
+    {
+        if (!string.Equals(AutomationProperties.GetItemStatus(element), status, StringComparison.Ordinal))
+            AutomationProperties.SetItemStatus(element, status);
     }
 
     // Clicking any modal's toggle button closes every open modal across all
@@ -718,6 +855,7 @@ public partial class TileCardControl : UserControl
     private void VolBtn_Click(object sender, RoutedEventArgs e) => TogglePopup("vol");
     private void DevBtn_Click(object sender, RoutedEventArgs e) => TogglePopup("dev");
     private void LoopBtn_Click(object sender, RoutedEventArgs e) => TogglePopup("loop");
+    private void MoreBtn_Click(object sender, RoutedEventArgs e) => TogglePopup("more");
     private void AutoPlayBtn_Click(object sender, RoutedEventArgs e)
     {
         _deck?.SetAutoPlay(!AutoPlay);
@@ -734,6 +872,18 @@ public partial class TileCardControl : UserControl
     {
         _deck?.ToggleAutoMix();
         SyncImmediate();
+    }
+
+    private void MoreAutoMixBtn_Click(object sender, RoutedEventArgs e)
+    {
+        AutoMixBtn_Click(sender, e);
+        ClosePopups();
+    }
+
+    private void MoreRemoveBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ClosePopups();
+        RemoveButton_Click(sender, e);
     }
 
     private void LoopItem_Click(object sender, RoutedEventArgs e)

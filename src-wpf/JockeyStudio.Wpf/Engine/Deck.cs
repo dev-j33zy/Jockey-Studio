@@ -186,7 +186,7 @@ public sealed class Deck
                 return;
             }
             var player = new DeckPlayer();
-            string? err = player.Open(MediaPath, device, from, Gain, LoopMode, Fades.FadeIn);
+            string? err = player.Open(MediaPath, device, from, Gain, LoopMode, Fades.FadeIn, Fades.FadeOut);
             if (err != null)
             {
                 player.Dispose();
@@ -214,6 +214,7 @@ public sealed class Deck
         float gain = Gain;
         string loop = LoopMode;
         float fadeIn = Fades.FadeIn;
+        float fadeOut = Fades.FadeOut;
         var post = _postToUi;
         var resolveOnThread = _resolveDeviceOnThread;
         Status = PlaybackStatus.Loading;
@@ -231,7 +232,7 @@ public sealed class Deck
                     return;
                 }
                 var player = new DeckPlayer();
-                string? err = player.Open(path, device, from, gain, loop, fadeIn);
+                string? err = player.Open(path, device, from, gain, loop, fadeIn, fadeOut);
                 post(() => FinishLoad(gen, player, err, from, stamp));
             }
             catch (Exception ex)
@@ -436,6 +437,13 @@ public sealed class Deck
         Fades = fades.Clone();
         Ramping = false;
         StateChanged?.Invoke(this);
+    }
+
+    internal void SetDefaultFades(float fadeIn, float fadeOut)
+    {
+        Fades.FadeIn = Math.Clamp(fadeIn, 0f, 3f);
+        Fades.FadeOut = Math.Clamp(fadeOut, 0f, 3f);
+        _player?.SetFadeOutDuration(Fades.FadeOut);
     }
 
     // ---------- engine helpers ----------

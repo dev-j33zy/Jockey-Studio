@@ -4,6 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:JockeyStudio.Wpf.Controls"
              xmlns:helpers="clr-namespace:JockeyStudio.Wpf.Helpers"
+             Loaded="TileCardControl_Loaded"
              MinWidth="320" MinHeight="320">
 
   <!-- Clipboard commands the window routes to a specific deck, shared by the
@@ -19,11 +20,20 @@
     <helpers:FormatTimeConverter x:Key="FmtTime"/>
     <helpers:FormatDurationConverter x:Key="FmtDuration"/>
     <helpers:RoundPercentToStringConverter x:Key="FmtPercent"/>
+    <DataTemplate x:Key="IconMore">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1"/>
+        <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1"/>
+        <Ellipse Width="3" Height="3" Fill="{DynamicResource TextDimBrush}" Margin="1"/>
+      </StackPanel>
+    </DataTemplate>
     <Style x:Key="DeckAutoPlayButton" TargetType="Button" BasedOn="{StaticResource TbCtlIcon}">
       <Setter Property="ToolTip" Value="Auto-Play Disabled"/>
+      <Setter Property="AutomationProperties.Name" Value="Enable auto-play for deck"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding AutoPlay, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}" Value="True">
           <Setter Property="ToolTip" Value="Auto-Play Enabled"/>
+          <Setter Property="AutomationProperties.Name" Value="Disable auto-play for deck"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -122,8 +132,9 @@
               </local:TrackedText.Style>
             </local:TrackedText>
 
-            <Button Grid.Column="2" Style="{StaticResource TbToolButton}" ToolTip="Remove deck"
-                    Margin="8,0,0,0" Width="24" Height="24" Click="RemoveButton_Click">
+            <Button x:Name="RemoveDeckBtn" Grid.Column="2" Style="{StaticResource TbToolButton}"
+                    ToolTip="Remove deck" AutomationProperties.Name="Remove deck"
+                    Margin="8,0,0,0" Click="RemoveButton_Click">
               <ContentControl Width="14" Height="14" Content="" ContentTemplate="{StaticResource IconClose}"
                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
             </Button>
@@ -133,7 +144,8 @@
         <!-- Body -->
         <StackPanel x:Name="CardBody" Grid.Row="1" Margin="16,16,16,8">
           <StackPanel HorizontalAlignment="Center" Margin="0,8,0,12">
-            <Button x:Name="PlayBtn" Style="{StaticResource TbPlayButton}" Click="PlayBtn_Click">
+            <Button x:Name="PlayBtn" Style="{StaticResource TbPlayButton}"
+                    AutomationProperties.Name="Play deck" Click="PlayBtn_Click">
               <Grid>
                 <ContentControl x:Name="PlayIconShow" Width="30" Height="30" Content=""
                                 ContentTemplate="{StaticResource IconPlay}" Foreground="{DynamicResource TextBrush}"/>
@@ -156,6 +168,7 @@
 
           <Grid>
             <Slider x:Name="Seek" Style="{StaticResource FillSliderH}" Margin="0,10,0,6"
+                    AutomationProperties.Name="Seek position"
                     Minimum="0" Maximum="1" IsMoveToPointEnabled="False"
                     Value="{Binding PositionSecs, RelativeSource={RelativeSource AncestorType=local:TileCardControl}, Mode=TwoWay}"
                     IsEnabled="{Binding HasMedia, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}"/>
@@ -180,27 +193,22 @@
 
         <!-- Footer -->
         <Border x:Name="CardFooter" Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                Padding="10,8">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Button x:Name="LoopBtn" Grid.Column="0" Style="{StaticResource TbCtlIcon}" Margin="2,0"
-                    ToolTip="Loop repeats" Click="LoopBtn_Click">
+                Padding="10,8" SizeChanged="ActionLayout_SizeChanged">
+          <StackPanel x:Name="FooterActionsPanel" Orientation="Horizontal" HorizontalAlignment="Center">
+            <Button x:Name="LoopBtn" Style="{StaticResource TbCtlIcon}" Margin="2,0"
+                    ToolTip="Loop repeats" AutomationProperties.Name="Loop repeats"
+                    Click="LoopBtn_Click">
               <local:LoopBadgeControl Value="{Binding LoopMode, RelativeSource={RelativeSource AncestorType=local:TileCardControl}, FallbackValue=off}"/>
             </Button>
-            <Button x:Name="AutoPlayBtn" Grid.Column="1" Style="{StaticResource DeckAutoPlayButton}" Margin="2,0"
+            <Button x:Name="AutoPlayBtn" Style="{StaticResource DeckAutoPlayButton}" Margin="2,0"
+                    AutomationProperties.Name="Enable auto-play for deck"
                     helpers:Ctl.IsActive="{Binding AutoPlay, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}"
                     Click="AutoPlayBtn_Click">
               <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconAutoPlay}"
                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
             </Button>
-            <Button x:Name="VolBtn" Grid.Column="2" Style="{StaticResource TbCtlIcon}" Margin="2,0" Click="VolBtn_Click">
+            <Button x:Name="VolBtn" Style="{StaticResource TbCtlIcon}" Margin="2,0"
+                    AutomationProperties.Name="Deck volume" Click="VolBtn_Click">
               <Grid>
                 <ContentControl x:Name="VolumeIconShow" Width="18" Height="18" Content=""
                                 ContentTemplate="{StaticResource IconVolume}" Foreground="{DynamicResource TextDimBrush}"/>
@@ -209,17 +217,25 @@
                                 Visibility="Collapsed"/>
               </Grid>
             </Button>
-            <Button x:Name="AutoMixBtn" Grid.Column="3" Style="{StaticResource TbCtlIcon}" Margin="2,0"
+            <Button x:Name="AutoMixBtn" Style="{StaticResource TbCtlIcon}" Margin="2,0"
                     ToolTip="Auto-mix" Click="AutoMixBtn_Click"
+                    AutomationProperties.Name="Toggle auto-mix for deck"
                     helpers:Ctl.IsEngaged="{Binding AutoMix, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}">
               <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconShuffle}"
-                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
             </Button>
-            <Button x:Name="DevBtn" Grid.Column="4" Style="{StaticResource TbCtlIcon}" Margin="2,0" Click="DevBtn_Click">
+            <Button x:Name="DevBtn" Style="{StaticResource TbCtlIcon}" Margin="2,0"
+                    AutomationProperties.Name="Select output device" Click="DevBtn_Click">
               <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconOutput}"
-                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
             </Button>
-          </Grid>
+            <Button x:Name="MoreBtn" Style="{StaticResource TbCtlIcon}" Margin="2,0"
+                    Visibility="Collapsed"
+                    ToolTip="More deck actions" AutomationProperties.Name="More deck actions"
+                    Click="MoreBtn_Click">
+              <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconMore}"/>
+            </Button>
+          </StackPanel>
         </Border>
 
         <!-- Outside-click veil for the popups (covers header + body only so the
@@ -233,6 +249,7 @@
     <!-- ===================== Compact list row ===================== -->
     <Border x:Name="RowBorder" Visibility="Collapsed" MinHeight="78"
             CornerRadius="10" BorderThickness="1" Padding="10,8"
+            SizeChanged="ActionLayout_SizeChanged"
             PreviewMouseLeftButtonDown="RowBorder_MouseLeftButtonDown">
       <Border.Style>
         <Style TargetType="Border">
@@ -263,7 +280,8 @@
         </Grid.ColumnDefinitions>
 
         <Button x:Name="RowPlayBtn" Grid.Column="0" Style="{StaticResource TbCtlIcon}"
-                Width="40" Height="40" HorizontalAlignment="Left" Click="PlayBtn_Click">
+                Width="40" Height="40" HorizontalAlignment="Left"
+                AutomationProperties.Name="Play deck" Click="PlayBtn_Click">
           <Grid>
             <ContentControl x:Name="RowPlayIconShow" Width="20" Height="20" Content=""
                             ContentTemplate="{StaticResource IconPlay}" Foreground="{DynamicResource TextBrush}"/>
@@ -313,6 +331,7 @@
             </StackPanel>
             <Grid Grid.Column="1" Height="20">
               <Slider x:Name="RowSeek" Style="{StaticResource FillSliderH}"
+                      AutomationProperties.Name="Seek position"
                       Height="20" Margin="0" Minimum="0" Maximum="1" IsMoveToPointEnabled="False"
                       Value="{Binding PositionSecs, RelativeSource={RelativeSource AncestorType=local:TileCardControl}, Mode=TwoWay}"
                       IsEnabled="{Binding HasMedia, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}"/>
@@ -334,12 +353,13 @@
 
         <Grid Grid.Column="2" VerticalAlignment="Center">
           <StackPanel VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <StackPanel x:Name="RowActionsPanel" Orientation="Horizontal" HorizontalAlignment="Center">
               <StackPanel.RenderTransform>
                 <TranslateTransform Y="-5"/>
               </StackPanel.RenderTransform>
               <Button x:Name="RowLoopBtn" Style="{StaticResource TbCtlIcon}" Width="36" Height="36"
-                      Margin="0,0,2,0" ToolTip="Loop repeats" Click="LoopBtn_Click">
+                      Margin="0,0,2,0" ToolTip="Loop repeats"
+                      AutomationProperties.Name="Loop repeats" Click="LoopBtn_Click">
                 <local:LoopBadgeControl Value="{Binding LoopMode, RelativeSource={RelativeSource AncestorType=local:TileCardControl}, FallbackValue=off}"/>
               </Button>
               <Button x:Name="RowAutoPlayBtn" Style="{StaticResource DeckAutoPlayButton}" Width="36" Height="36"
@@ -350,7 +370,8 @@
                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
               </Button>
               <Button x:Name="RowVolBtn" Style="{StaticResource TbCtlIcon}" Width="36" Height="36"
-                      Margin="0,0,2,0" ToolTip="Volume" Click="VolBtn_Click">
+                      Margin="0,0,2,0" ToolTip="Volume"
+                      AutomationProperties.Name="Deck volume" Click="VolBtn_Click">
                 <Grid>
                   <ContentControl x:Name="RowVolumeIconShow" Width="18" Height="18" Content=""
                                   ContentTemplate="{StaticResource IconVolume}" Foreground="{DynamicResource TextDimBrush}"/>
@@ -361,19 +382,28 @@
               </Button>
               <Button x:Name="RowAutoMixBtn" Style="{StaticResource TbCtlIcon}" Width="36" Height="36"
                       Margin="0,0,2,0" ToolTip="Auto-mix" Click="AutoMixBtn_Click"
+                      AutomationProperties.Name="Toggle auto-mix for deck"
                       helpers:Ctl.IsEngaged="{Binding AutoMix, RelativeSource={RelativeSource AncestorType=local:TileCardControl}}">
                 <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconShuffle}"
                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
               </Button>
               <Button x:Name="RowDevBtn" Style="{StaticResource TbCtlIcon}" Width="36" Height="36"
-                      ToolTip="Output device" Click="DevBtn_Click">
+                      Margin="0,0,2,0" ToolTip="Output device"
+                      AutomationProperties.Name="Select output device" Click="DevBtn_Click">
                 <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconOutput}"
                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
               </Button>
               <Button x:Name="RowRemoveBtn" Style="{StaticResource TbToolButton}"
-                      ToolTip="Remove deck" Margin="8,0,0,0" Click="RemoveButton_Click">
+                      ToolTip="Remove deck" AutomationProperties.Name="Remove deck"
+                      Margin="8,0,0,0" Click="RemoveButton_Click">
                 <ContentControl Width="14" Height="14" Content="" ContentTemplate="{StaticResource IconClose}"
                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+              </Button>
+              <Button x:Name="RowMoreBtn" Style="{StaticResource TbCtlIcon}" Width="36" Height="36"
+                      Margin="0,0,2,0" Visibility="Collapsed"
+                      ToolTip="More deck actions" AutomationProperties.Name="More deck actions"
+                      Click="MoreBtn_Click">
+                <ContentControl Width="18" Height="18" Content="" ContentTemplate="{StaticResource IconMore}"/>
               </Button>
             </StackPanel>
             <local:TrackedText x:Name="RowMediaType" Margin="0,-5,0,0"
@@ -396,6 +426,7 @@
         <Grid>
         <StackPanel HorizontalAlignment="Center">
           <Button x:Name="MuteBtn" Style="{StaticResource TbPopMute}" Width="30" Height="30"
+                  AutomationProperties.Name="Mute deck"
                   Click="MuteBtn_Click" Margin="0,0,0,10">
             <Grid>
               <ContentControl x:Name="MuteIconNormal" Width="16" Height="16" Content=""
@@ -407,6 +438,7 @@
           </Button>
           <Slider x:Name="VolumeSlider" Style="{StaticResource FillSliderV}" Width="26" Height="130"
                   HorizontalAlignment="Center"
+                  AutomationProperties.Name="Deck volume"
                   Minimum="0" Maximum="1"
                   Value="{Binding EffectiveVolume, ElementName=RootControl, Mode=TwoWay}"/>
           <TextBlock FontSize="11" Foreground="{DynamicResource TextDimBrush}" Margin="0,10,0,0"
@@ -617,6 +649,43 @@
             </Button>
           </StackPanel>
           </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="MorePopup" Style="{StaticResource PopPanel}" Width="180" Visibility="Collapsed">
+        <StackPanel>
+          <local:TrackedText FontSize="11" Foreground="{DynamicResource TextDimBrush}" LetterSpacing="0.6"
+                             Text="MORE ACTIONS" HorizontalAlignment="Left" Margin="2,0,0,8"/>
+          <Button x:Name="MoreAutoMixBtn" Style="{StaticResource TbDevItem}"
+                  AutomationProperties.Name="Toggle auto-mix"
+                  helpers:Ctl.IsEngaged="{Binding AutoMix, ElementName=RootControl}"
+                  Click="MoreAutoMixBtn_Click">
+            <StackPanel Orientation="Horizontal">
+              <ContentControl Width="16" Height="16" Margin="0,0,9,0" Content=""
+                              ContentTemplate="{StaticResource IconShuffle}"
+                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+              <TextBlock Text="Auto-mix" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="MoreDevBtn" Style="{StaticResource TbDevItem}"
+                  AutomationProperties.Name="Select output device" Click="DevBtn_Click">
+            <StackPanel Orientation="Horizontal">
+              <ContentControl Width="16" Height="16" Margin="0,0,9,0" Content=""
+                              ContentTemplate="{StaticResource IconOutput}"
+                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+              <TextBlock Text="Output device" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="MoreRemoveBtn" Style="{StaticResource TbDevItem}"
+                  Visibility="Collapsed" AutomationProperties.Name="Remove deck"
+                  Click="MoreRemoveBtn_Click">
+            <StackPanel Orientation="Horizontal">
+              <ContentControl Width="16" Height="16" Margin="0,0,9,0" Content=""
+                              ContentTemplate="{StaticResource IconClose}"
+                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+              <TextBlock Text="Remove deck" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Border>
     </Grid>

@@ -50,9 +50,13 @@ public partial class AboutWindow : Window
 
     /// <summary>Reflect an update check in the Updates tab: "Checking…" while
     /// in flight, "You're on the latest version" when current, null to clear.</summary>
-    public void SetUpdateStatus(string? text)
+    public void SetUpdateStatus(string? text, bool isError = false, string? details = null)
     {
         UpdateStatusText.Text = text ?? "";
+        UpdateStatusText.Foreground = isError
+            ? (System.Windows.Media.Brush)FindResource("DangerBrush")
+            : (System.Windows.Media.Brush)FindResource("TextDimBrush");
+        UpdateStatusText.ToolTip = details;
         UpdateStatusText.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         UpdateButton.IsEnabled = text != "Checking…";
     }

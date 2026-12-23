@@ -29,7 +29,8 @@
             </Grid.ColumnDefinitions>
             <TextBlock FontSize="16" FontWeight="SemiBold" Text="Update available" VerticalAlignment="Center"/>
             <Button Grid.Column="1" Style="{StaticResource TbCloseButton}"
-                    ToolTip="Close" Click="CloseButton_Click">
+                    ToolTip="Close update dialog" AutomationProperties.Name="Close update dialog"
+                    Click="CloseButton_Click">
               <ContentControl Width="14" Height="14" Content="" ContentTemplate="{StaticResource IconClose}"
                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
             </Button>
@@ -63,6 +64,10 @@
                        Foreground="{DynamicResource TextDimBrush}" Margin="0,0,0,10"
                        Visibility="Collapsed"
                        Text="Downloading the installer and closing the app. It will relaunch automatically once installed."/>
+            <TextBlock x:Name="UpdateInstallErrorText" TextWrapping="Wrap" FontSize="12"
+                       Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,10"
+                       AutomationProperties.LiveSetting="Assertive"
+                       Visibility="Collapsed"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Button x:Name="LaterButton" Style="{StaticResource TbButton}" Content="Update Later"
                       Click="LaterButton_Click"/>

@@ -13,17 +13,17 @@
   <Color x:Key="BorderColor">#D5DAE2</Color>
   <Color x:Key="TextColor">#1C2129</Color>
   <Color x:Key="TextDimColor">#5E6675</Color>
-  <Color x:Key="AccentColor">#4F8CFF</Color>
+  <Color x:Key="AccentColor">#1D5CB8</Color>
   <Color x:Key="Accent2Color">#7C6BFF</Color>
-  <Color x:Key="DangerColor">#FF5C6C</Color>
-  <Color x:Key="OkColor">#3ECF8E</Color>
-  <Color x:Key="WarnColor">#F2B134</Color>
+  <Color x:Key="DangerColor">#B42332</Color>
+  <Color x:Key="OkColor">#18794E</Color>
+  <Color x:Key="WarnColor">#805900</Color>
 
   <!-- Hover / state colors -->
   <Color x:Key="HoverColor">#E3E7EE</Color>
   <Color x:Key="HoverBorderColor">#C7CFDA</Color>
-  <Color x:Key="AccentHoverColor">#3B76E0</Color>
-  <Color x:Key="DangerStrongColor">#E04555</Color>
+  <Color x:Key="AccentHoverColor">#174A93</Color>
+  <Color x:Key="DangerStrongColor">#A11E2C</Color>
 
   <!-- Translucent brushes (rgba equivalents, AARRGGBB) -->
   <Color x:Key="AccentA10Color">#1A4F8CFF</Color>

@@ -64,6 +64,7 @@
                            Text="{Binding Value, ElementName=AutoMixDbSlider, StringFormat='-{}{0:0} dB'}"/>
               </Grid>
               <Slider x:Name="AutoMixDbSlider" Style="{StaticResource FillSliderH}" Minimum="0" Maximum="40" Value="10"
+                      AutomationProperties.Name="Auto-mix duck in decibels"
                       IsMoveToPointEnabled="True" ValueChanged="SettingSlider_ValueChanged"/>
             </StackPanel>
           </Border>
@@ -80,6 +81,7 @@
                            Text="{Binding Value, ElementName=AttackSlider, StringFormat='{}{0:0.00} s'}"/>
               </Grid>
               <Slider x:Name="AttackSlider" Style="{StaticResource FillSliderH}" Minimum="0.05" Maximum="1.5"
+                      AutomationProperties.Name="Auto-mix attack duration in seconds"
                       SmallChange="0.05" LargeChange="0.05" Value="0.25"
                       IsMoveToPointEnabled="True" ValueChanged="SettingSlider_ValueChanged"/>
             </StackPanel>
@@ -97,6 +99,7 @@
                            Text="{Binding Value, ElementName=ReleaseSlider, StringFormat='{}{0:0.00} s'}"/>
               </Grid>
               <Slider x:Name="ReleaseSlider" Style="{StaticResource FillSliderH}" Minimum="0.1" Maximum="3"
+                      AutomationProperties.Name="Auto-mix release duration in seconds"
                       SmallChange="0.05" LargeChange="0.05" Value="0.80"
                       IsMoveToPointEnabled="True" ValueChanged="SettingSlider_ValueChanged"/>
             </StackPanel>
@@ -105,6 +108,8 @@
 
         <!-- ============ Playback ============ -->
         <StackPanel x:Name="PlaybackPanel" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource DrawerNote}"
+                     Text="Fade-in starts with playback. Fade-out lowers volume during the final seconds of the last playthrough; endless loops have no automatic fade-out. These defaults apply to all decks."/>
           <Border Style="{StaticResource SettingBlock}">
             <StackPanel>
               <Grid Margin="0,0,0,8">
@@ -114,9 +119,10 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Default fade-in (s)"/>
                 <TextBlock Grid.Column="1" Style="{StaticResource SettingValueText}"
-                           Text="{Binding Value, ElementName=FadeInSlider, StringFormat='{}{0:0.00}'}"/>
+                           Text="{Binding Value, ElementName=FadeInSlider, StringFormat='{}{0:0.00} s'}"/>
               </Grid>
               <Slider x:Name="FadeInSlider" Style="{StaticResource FillSliderH}" Minimum="0" Maximum="3"
+                      AutomationProperties.Name="Default fade-in duration in seconds"
                       SmallChange="0.05" LargeChange="0.05" Value="0.05"
                       IsMoveToPointEnabled="True" ValueChanged="SettingSlider_ValueChanged"/>
             </StackPanel>
@@ -131,9 +137,10 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Default fade-out (s)"/>
                 <TextBlock Grid.Column="1" Style="{StaticResource SettingValueText}"
-                           Text="{Binding Value, ElementName=FadeOutSlider, StringFormat='{}{0:0.00}'}"/>
+                           Text="{Binding Value, ElementName=FadeOutSlider, StringFormat='{}{0:0.00} s'}"/>
               </Grid>
               <Slider x:Name="FadeOutSlider" Style="{StaticResource FillSliderH}" Minimum="0" Maximum="3"
+                      AutomationProperties.Name="Default fade-out duration in seconds"
                       SmallChange="0.05" LargeChange="0.05" Value="0.20"
                       IsMoveToPointEnabled="True" ValueChanged="SettingSlider_ValueChanged"/>
             </StackPanel>
@@ -154,6 +161,7 @@
                            Text="System Default"/>
               </Grid>
               <ComboBox x:Name="DeviceCombo" Style="{StaticResource TbSelect}"
+                        AutomationProperties.Name="Default output device"
                         SelectionChanged="DeviceCombo_SelectionChanged"/>
             </StackPanel>
           </Border>

@@ -13,6 +13,7 @@
         </StackPanel>
         <Button x:Name="DismissButton" Style="{StaticResource TbBubbleDismiss}"
                 ToolTip="Dismiss update notification"
+                AutomationProperties.Name="Dismiss update notification"
                 Click="DismissButton_Click">
           <ContentControl Width="12" Height="12" Content="" ContentTemplate="{StaticResource IconClose}"
                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>

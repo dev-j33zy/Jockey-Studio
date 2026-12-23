@@ -33,6 +33,7 @@ public partial class TopBarControl : UserControl
 
     /// <summary>Raised by the "New Deck" (plus) button; the host window adds a deck.</summary>
     public event RoutedEventHandler? AddDeckClicked;
+    public event RoutedEventHandler? ImportMediaClicked;
     public event RoutedEventHandler? LibraryToggled;
     public event RoutedEventHandler? AutoPlayToggled;
 
@@ -43,6 +44,9 @@ public partial class TopBarControl : UserControl
 
     private void AddDeckButton_Click(object sender, RoutedEventArgs e)
         => AddDeckClicked?.Invoke(this, e);
+
+    private void ImportMediaButton_Click(object sender, RoutedEventArgs e)
+        => ImportMediaClicked?.Invoke(this, e);
 
     private void LibraryButton_Click(object sender, RoutedEventArgs e)
         => LibraryToggled?.Invoke(this, e);
